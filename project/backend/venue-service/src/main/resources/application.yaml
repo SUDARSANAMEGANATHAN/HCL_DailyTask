@@ -1,0 +1,22 @@
+server:
+  port: 8082
+  address: 127.0.0.1
+
+spring:
+  application:
+    name: venue-service
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/venue_db
+    username: venue_user
+    password: ${VENUE_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
