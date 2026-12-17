@@ -1,10 +1,13 @@
 package com.mangala.venue.service;
 
-import com.mangala.venue.entity.Venue;
+import com.mangala.venue.dto.*;
+import com.mangala.venue.entity.*;
 import com.mangala.venue.enums.VenueStatus;
-import com.mangala.venue.repository.VenueRepository;
-import com.mangala.venue.exception.VenueNotFoundException;
+import com.mangala.venue.repository.*;
+import com.mangala.venue.exception.*;
+import com.mangala.venue.mapper.VenueMapper;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,88 +18,141 @@ import java.util.List;
 public class VenueService {
 
     private final VenueRepository venueRepository;
+    private final VenueCategoryRepository categoryRepository;
+    private final VenueSpaceRepository spaceRepository;
+    private final VenueImageRepository imageRepository;
+    private final VenueMapper mapper;
 
-    // Constructor Dependency Injection
-    public VenueService(VenueRepository venueRepository) {
+    public VenueService(
+            VenueRepository venueRepository,
+            VenueCategoryRepository categoryRepository,
+            VenueSpaceRepository spaceRepository,
+            VenueImageRepository imageRepository,
+            VenueMapper mapper) {
+
         this.venueRepository = venueRepository;
+        this.categoryRepository = categoryRepository;
+        this.spaceRepository = spaceRepository;
+        this.imageRepository = imageRepository;
+        this.mapper = mapper;
     }
 
-    // CREATE VENUE
-    public Venue createVenue(Venue venue) {
+    public VenueResponse createVenue(VenueRequest request) {
 
-        venue.setVenueId(null);
+        VenueCategory category =
+            findCategory(request.categoryId());
+
+        Venue venue = mapper.toEntity(request, category);
+
         venue.setStatus(VenueStatus.PENDING_APPROVAL);
 
-        return venueRepository.save(venue);
+        return mapper.toResponse(
+            venueRepository.saveAndFlush(venue));
     }
 
-    // GET ALL VENUES
     @Transactional(readOnly = true)
-    public List<Venue> getAllVenues() {
+    public PageResponse<VenueResponse> getAllVenues(
+            Pageable pageable) {
 
-        return venueRepository.findAll();
+        return PageResponse.from(
+            venueRepository.findAll(pageable)
+                .map(mapper::toResponse));
     }
 
-    // GET VENUE BY ID
     @Transactional(readOnly = true)
-    public Venue getVenueById(Long id) {
-
-        return venueRepository.findById(id)
-                .orElseThrow(() ->
-                    new VenueNotFoundException(id));
+    public VenueResponse getVenueById(Long id) {
+        return mapper.toResponse(findVenue(id));
     }
 
-    // UPDATE VENUE
-    public Venue updateVenue(Long id, Venue updatedVenue) {
+    public VenueResponse updateVenue(
+            Long id, VenueRequest request) {
 
-        Venue existingVenue = getVenueById(id);
+        Venue venue = findVenue(id);
 
-        existingVenue.setName(updatedVenue.getName());
-        existingVenue.setDescription(updatedVenue.getDescription());
-        existingVenue.setCity(updatedVenue.getCity());
-        existingVenue.setAddress(updatedVenue.getAddress());
-        existingVenue.setEstablishedDate(
-                updatedVenue.getEstablishedDate());
-        existingVenue.setStyle(updatedVenue.getStyle());
+        if (!venue.getOwnerId().equals(request.ownerId())) {
+            throw new ResourceConflictException(
+                "Venue ownership cannot be changed");
+        }
 
-        return venueRepository.save(existingVenue);
+        VenueCategory category =
+            findCategory(request.categoryId());
+
+        mapper.updateEntity(venue, request, category);
+
+        return mapper.toResponse(
+            venueRepository.saveAndFlush(venue));
     }
 
-    // DELETE VENUE
     public void deleteVenue(Long id) {
 
-        Venue venue = getVenueById(id);
+        Venue venue = findVenue(id);
+
+        if (spaceRepository.existsByVenue_VenueId(id)
+                || imageRepository.existsByVenue_VenueId(id)) {
+
+            throw new ResourceConflictException(
+                "Venue contains associated spaces or images");
+        }
 
         venueRepository.delete(venue);
+        venueRepository.flush();
     }
 
-    // SEARCH BY CITY
     @Transactional(readOnly = true)
-    public List<Venue> searchByCity(String city) {
+    public PageResponse<VenueResponse> searchByCity(
+            String city, Pageable pageable) {
 
-        return venueRepository.findByCityIgnoreCase(city);
+        return PageResponse.from(
+            venueRepository.findByCity(city, pageable)
+                .map(mapper::toResponse));
     }
 
-    // SEARCH BY NAME
     @Transactional(readOnly = true)
-    public List<Venue> searchByName(String name) {
+    public PageResponse<VenueResponse> searchByName(
+            String name, Pageable pageable) {
 
-        return venueRepository
-                .findByNameContainingIgnoreCase(name);
+        return PageResponse.from(
+            venueRepository
+                .findByNameContainingIgnoreCase(name, pageable)
+                .map(mapper::toResponse));
     }
 
-    // GET VENUES BY OWNER
     @Transactional(readOnly = true)
-    public List<Venue> getVenuesByOwner(Long ownerId) {
+    public PageResponse<VenueResponse> getVenuesByOwner(
+            Long ownerId, Pageable pageable) {
 
-        return venueRepository.findByOwnerId(ownerId);
+        return PageResponse.from(
+            venueRepository.findByOwnerId(ownerId, pageable)
+                .map(mapper::toResponse));
     }
 
-    // GET VENUES BY STATUS
     @Transactional(readOnly = true)
-    public List<Venue> getVenuesByStatus(VenueStatus status) {
+    public PageResponse<VenueResponse> getVenuesByStatus(
+            VenueStatus status, Pageable pageable) {
 
-        return venueRepository.findByStatus(status);
+        return PageResponse.from(
+            venueRepository.findByStatus(status, pageable)
+                .map(mapper::toResponse));
     }
 
+    @Transactional(readOnly = true)
+    public List<VenueSpaceResponse> getVenueSpaces(Long id) {
+
+        return findVenue(id).getSpaces()
+            .stream()
+            .map(mapper::toSpaceResponse)
+            .toList();
+    }
+
+    private Venue findVenue(Long id) {
+
+        return venueRepository.findById(id)
+            .orElseThrow(() -> new VenueNotFoundException(id));
+    }
+
+    private VenueCategory findCategory(Long id) {
+
+        return categoryRepository.findById(id)
+            .orElseThrow(() -> new CategoryNotFoundException(id));
+    }
 }

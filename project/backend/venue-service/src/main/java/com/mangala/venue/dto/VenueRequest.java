@@ -6,8 +6,12 @@ import java.time.LocalDate;
 public record VenueRequest(
 
     @NotNull(message = "Owner ID is required")
-    @Positive(message = "Owner ID must be positive")
+    @Positive
     Long ownerId,
+
+    @NotNull(message = "Category ID is required")
+    @Positive
+    Long categoryId,
 
     @NotBlank(message = "Venue name is required")
     @Size(max = 150)
@@ -23,7 +27,7 @@ public record VenueRequest(
     @Size(max = 500)
     String address,
 
-    @PastOrPresent(message = "Invalid establishment date")
+    @PastOrPresent
     LocalDate establishedDate,
 
     @Size(max = 50)

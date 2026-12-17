@@ -11,6 +11,35 @@ import java.time.LocalDateTime;
 @Table(name = "venues")
 public class Venue {
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "category_id", nullable = false)
+    private VenueCategory category;
+
+    @OneToMany(mappedBy = "venue", fetch = FetchType.LAZY)
+    private java.util.List<VenueSpace> spaces =
+            new java.util.ArrayList<>();
+
+    @OneToMany(mappedBy = "venue", fetch = FetchType.LAZY)
+    private java.util.List<VenueImage> images =
+            new java.util.ArrayList<>();
+
+    public VenueCategory getCategory() {
+        return category;
+    }
+
+    public void setCategory(VenueCategory category) {
+        this.category = category;
+    }
+
+    public java.util.List<VenueSpace> getSpaces() {
+        return java.util.Collections.unmodifiableList(spaces);
+    }
+
+    public java.util.List<VenueImage> getImages() {
+        return java.util.Collections.unmodifiableList(images);
+    }
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "venue_id")
@@ -150,3 +179,4 @@ public class Venue {
         return updatedAt;
     }
 }
+
