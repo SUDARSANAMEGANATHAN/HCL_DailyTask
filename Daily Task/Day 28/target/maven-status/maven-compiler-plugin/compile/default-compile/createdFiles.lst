@@ -1,0 +1,5 @@
+com\hcl\training\BookController.class
+com\hcl\training\BookRequest.class
+com\hcl\training\BooksApiApplication.class
+com\hcl\training\Book.class
+com\hcl\training\BookStore.class
