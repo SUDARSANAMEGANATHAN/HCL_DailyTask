@@ -1,0 +1,15 @@
+com\mangala\venue\dto\VenueSpaceResponse.class
+com\mangala\venue\exception\ResourceConflictException.class
+com\mangala\venue\config\OpenApiConfig.class
+com\mangala\venue\dto\PageResponse.class
+com\mangala\venue\entity\VenueImage.class
+com\mangala\venue\entity\VenueCategory.class
+com\mangala\venue\mapper\VenueMapper.class
+com\mangala\venue\entity\VenueSpace.class
+com\mangala\venue\repository\VenueImageRepository.class
+com\mangala\venue\VenueServiceApplication.class
+com\mangala\venue\controller\VenueController.class
+com\mangala\venue\dto\VenueResponse.class
+com\mangala\venue\repository\VenueSpaceRepository.class
+com\mangala\venue\repository\VenueCategoryRepository.class
+com\mangala\venue\exception\CategoryNotFoundException.class
